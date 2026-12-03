@@ -85,13 +85,28 @@ int main(void) {
                 opcaoMenu = (opcaoMenu == 1) ? 0 : 1;
             }
 
-            if (IsKeyPressed(KEY_ENTER)) {
+            int confirmar = IsKeyPressed(KEY_ENTER);
+            Vector2 mouse = GetMousePosition();
+            Vector2 delta = GetMouseDelta();
+            int mouseMexeu = (delta.x != 0.0f || delta.y != 0.0f);
+
+            for (int i = 0; i < 2; i++) {
+                if (CheckCollisionPointRec(mouse, retanguloOpcaoMenu(i, x))) {
+                    if (mouseMexeu) opcaoMenu = i;
+                    if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
+                        opcaoMenu = i;
+                        confirmar = 1;
+                    }
+                }
+            }
+
+            if (confirmar) {
                 if (opcaoMenu == 0) {
                     jogador.nome[0] = '\0';
                     letraCount = 0;
                     memset(conquistas, 0, sizeof(conquistas));
                     estadoAtual = ESTADO_NOVO_SAVE;
-                } else if (opcaoMenu == 1 && qtdSaves > 0) {
+                } else {
                     saveSelecionado = 0;
                     estadoAtual = ESTADO_CARREGAR_SAVE;
                 }
@@ -132,27 +147,55 @@ int main(void) {
             }
         }
         else if (estadoAtual == ESTADO_CARREGAR_SAVE) {
-            if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W)) {
-                saveSelecionado--;
-                if (saveSelecionado < 0) saveSelecionado = qtdSaves - 1;
-            }
-            if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S)) {
-                saveSelecionado++;
-                if (saveSelecionado >= qtdSaves) saveSelecionado = 0;
-            }
+            if (qtdSaves > 0) {
+                if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W)) {
+                    saveSelecionado--;
+                    if (saveSelecionado < 0) saveSelecionado = qtdSaves - 1;
+                }
+                if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S)) {
+                    saveSelecionado++;
+                    if (saveSelecionado >= qtdSaves) saveSelecionado = 0;
+                }
 
-            if (IsKeyPressed(KEY_ENTER)) {
-                NoSave *noEscolhido = obterSavePorIndice(listaSaves, saveSelecionado);
-                if (noEscolhido != NULL) {
-                    aplicarNoNoJogador(noEscolhido, &jogador, conquistas);
-                    textoMsg = "Save carregado!";
-                    tempoMsg = 2.5f;
-                    estadoAtual = ESTADO_JOGANDO;
+                float roda = GetMouseWheelMove();
+                if (roda > 0 && saveSelecionado > 0) saveSelecionado--;
+                if (roda < 0 && saveSelecionado < qtdSaves - 1) saveSelecionado++;
+
+                int confirmar = IsKeyPressed(KEY_ENTER);
+                Vector2 mouse = GetMousePosition();
+                Vector2 delta = GetMouseDelta();
+                int mouseMexeu = (delta.x != 0.0f || delta.y != 0.0f);
+                int inicio = primeiroSaveVisivel(saveSelecionado);
+
+                for (int k = 0; k < SAVES_VISIVEIS; k++) {
+                    int idx = inicio + k;
+                    if (idx >= qtdSaves) break;
+                    if (CheckCollisionPointRec(mouse, retanguloCardSave(k, x))) {
+                        if (mouseMexeu) saveSelecionado = idx;
+                        if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
+                            saveSelecionado = idx;
+                            confirmar = 1;
+                        }
+                    }
+                }
+
+                if (confirmar) {
+                    NoSave *noEscolhido = obterSavePorIndice(listaSaves, saveSelecionado);
+                    if (noEscolhido != NULL) {
+                        aplicarNoNoJogador(noEscolhido, &jogador, conquistas);
+                        textoMsg = "Save carregado!";
+                        tempoMsg = 2.5f;
+                        estadoAtual = ESTADO_JOGANDO;
+                    }
                 }
             }
 
-            if (IsKeyPressed(KEY_ESCAPE)) {
-                estadoAtual = ESTADO_MENU;
+            if (estadoAtual == ESTADO_CARREGAR_SAVE) {
+                int clicouVoltar = IsMouseButtonPressed(MOUSE_LEFT_BUTTON) &&
+                                   CheckCollisionPointRec(GetMousePosition(), retanguloBotaoVoltar());
+                if (IsKeyPressed(KEY_ESCAPE) || clicouVoltar) {
+                    estadoAtual = ESTADO_MENU;
+                }
             }
         }
         else if (estadoAtual == ESTADO_JOGANDO) {
@@ -235,9 +278,12 @@ int main(void) {
 
             atualizarConquistas(&jogador, conquistas);
 
-            if (IsKeyPressed(KEY_S) && modoBusca == 0) {
+            int cliqueSalvar = cliqueMouse && !mostrarRanking &&
+                               CheckCollisionPointRec(GetMousePosition(), retanguloBotaoSalvar(x, y));
+            if ((IsKeyPressed(KEY_S) && modoBusca == 0) || cliqueSalvar) {
                 listaSaves = inserirOuAtualizarSave(listaSaves, &jogador, conquistas);
                 textoMsg = salvarListaSaves(listaSaves) ? "Jogo salvo!" : "Erro ao salvar!";
+                qtdSaves = contarSaves(listaSaves);
                 tempoMsg = 2.5f;
             }
             if (tempoMsg > 0) tempoMsg -= GetFrameTime();

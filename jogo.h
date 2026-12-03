@@ -20,6 +20,7 @@
 #define ARQUIVO_SAVE "save.txt"
 #define ARQUIVO_RANKING "ranking.txt"
 #define MAX_RANKING 100
+#define SAVES_VISIVEIS 4
 
 typedef enum {
     ESTADO_MENU = 0,
@@ -143,10 +144,20 @@ int buscaBinaria(Registro v[], int n, long cliques, int *comp);
 // Desenha um retângulo arredondado com borda padrão do tema
 void desenharCaixa(Rectangle r, Color preenchimento);
 
+Rectangle retanguloOpcaoMenu(int i, int larg);
+
+Rectangle retanguloCardSave(int posicao, int larg);
+
+Rectangle retanguloBotaoVoltar(void);
+
+Rectangle retanguloBotaoSalvar(int larg, int alt);
+
+int primeiroSaveVisivel(int indiceSelecionado);
+
 // Desenha os cartões de upgrades na lateral direita e trata cliques de compra
 void desenharUpgrades(Jogador *j, Font fonte, int mouseX, int mouseY, int cliqueMouse);
 
-// Renderiza a tela inicial com as opções de Novo Save ou Carregar Save
+// Renderiza a tela inicial com os botões de Novo Save e Carregar Save
 void desenharMenuInicial(Font fonte, int opcaoSelecionada, int qtdSaves, int larg, int alt);
 
 // Renderiza a tela de entrada de texto para criação de um novo jogador

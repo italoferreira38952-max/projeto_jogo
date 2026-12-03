@@ -300,6 +300,26 @@ void desenharCaixa(Rectangle r, Color preenchimento) {
     DrawRectangleRounded(interno, 0.25f, 8, preenchimento);
 }
 
+Rectangle retanguloOpcaoMenu(int i, int larg) {
+    return (Rectangle){(float)(larg / 2 - 210), (float)(160 + i * 85), 420, 62};
+}
+
+Rectangle retanguloCardSave(int posicao, int larg) {
+    return (Rectangle){(float)(larg / 2 - 260), (float)(85 + posicao * 75), 520, 62};
+}
+
+Rectangle retanguloBotaoVoltar(void) {
+    return (Rectangle){20, 20, 120, 40};
+}
+
+Rectangle retanguloBotaoSalvar(int larg, int alt) {
+    return (Rectangle){larg * 0.62f, alt * 0.04f, larg * 0.12f, alt * 0.10f};
+}
+
+int primeiroSaveVisivel(int indiceSelecionado) {
+    return (indiceSelecionado >= SAVES_VISIVEIS) ? indiceSelecionado - (SAVES_VISIVEIS - 1) : 0;
+}
+
 // Desenha os cartões de upgrades na lateral direita e trata cliques de compra
 void desenharUpgrades(Jogador *j, Font fonte, int mouseX, int mouseY, int cliqueMouse) {
     int x = GetRenderWidth();
@@ -346,14 +366,13 @@ void desenharMenuInicial(Font fonte, int opcaoSelecionada, int qtdSaves, int lar
                42, 1, COR_NAVY);
 
     const char *opcoes[2] = {
-        "Criar Novo Save",
-        TextFormat("Carregar Save Existente (%d)", qtdSaves)
+        "NOVO SAVE",
+        TextFormat("CARREGAR SAVE (%d)", qtdSaves)
     };
 
     for (int i = 0; i < 2; i++) {
-        Rectangle caixa = {(float)(larg / 2 - 210), (float)(160 + i * 85), 420, 62};
+        Rectangle caixa = retanguloOpcaoMenu(i, larg);
         Color corFundo = (opcaoSelecionada == i) ? COR_CAIXA_HOV : COR_CAIXA;
-        if (i == 1 && qtdSaves == 0) corFundo = COR_PRECO_NO;
 
         desenharCaixa(caixa, corFundo);
 
@@ -363,7 +382,7 @@ void desenharMenuInicial(Font fonte, int opcaoSelecionada, int qtdSaves, int lar
                    24, 1, COR_TEXTO_CLARO);
     }
 
-    const char *instrucao = "Use SETAS (Cima/Baixo) e ENTER para confirmar";
+    const char *instrucao = "Clique em uma opcao ou use SETAS e ENTER";
     DrawTextEx(fonte, instrucao,
                (Vector2){(float)(larg / 2 - MeasureTextEx(fonte, instrucao, 18, 1).x / 2), (float)(alt - 45)},
                18, 1, COR_NAVY);
@@ -401,7 +420,44 @@ void desenharListaSaves(Font fonte, NoSave *cabeca, int indiceSelecionado, int l
                (Vector2){(float)(larg / 2 - MeasureTextEx(fonte, "SELECIONE UM SAVE", 32, 1).x / 2), 30},
                32, 1, COR_NAVY);
 
-    int inicio = (indiceSelecionado >= 4) ? indiceSelecionado - 3 : 0;
+    Rectangle voltar = retanguloBotaoVoltar();
+    int hoverVoltar = CheckCollisionPointRec(GetMousePosition(), voltar);
+    desenharCaixa(voltar, hoverVoltar ? COR_CAIXA_HOV : COR_CAIXA);
+    Vector2 tamVoltar = MeasureTextEx(fonte, "VOLTAR", 20, 1);
+    DrawTextEx(fonte, "VOLTAR",
+               (Vector2){voltar.x + (voltar.width - tamVoltar.x) / 2, voltar.y + (voltar.height - tamVoltar.y) / 2},
+               20, 1, COR_TEXTO_CLARO);
+
+    int total = contarSaves(cabeca);
+    const char *txtTotal = TextFormat("Saves na lista: %d", total);
+    DrawTextEx(fonte, txtTotal,
+               (Vector2){(float)larg - MeasureTextEx(fonte, txtTotal, 18, 1).x - 20, 34},
+               18, 1, COR_NAVY);
+
+    if (cabeca == NULL) {
+        Rectangle aviso = {(float)(larg / 2 - 260), 130, 520, 130};
+        desenharCaixa(aviso, COR_CAIXA);
+
+        const char *msg1 = "Nenhum save encontrado";
+        const char *msg2 = TextFormat("O arquivo %s nao existe ou esta vazio.", ARQUIVO_SAVE);
+        const char *msg3 = "Volte ao menu e crie um novo save.";
+        DrawTextEx(fonte, msg1,
+                   (Vector2){aviso.x + (aviso.width - MeasureTextEx(fonte, msg1, 28, 1).x) / 2, aviso.y + 22},
+                   28, 1, COR_TEXTO_CLARO);
+        DrawTextEx(fonte, msg2,
+                   (Vector2){aviso.x + (aviso.width - MeasureTextEx(fonte, msg2, 18, 1).x) / 2, aviso.y + 68},
+                   18, 1, COR_TEXTO_SUAVE);
+        DrawTextEx(fonte, msg3,
+                   (Vector2){aviso.x + (aviso.width - MeasureTextEx(fonte, msg3, 18, 1).x) / 2, aviso.y + 92},
+                   18, 1, COR_TEXTO_SUAVE);
+
+        DrawTextEx(fonte, "ESC ou VOLTAR: voltar ao menu",
+                   (Vector2){(float)(larg / 2 - MeasureTextEx(fonte, "ESC ou VOLTAR: voltar ao menu", 18, 1).x / 2), (float)(alt - 34)},
+                   18, 1, COR_NAVY);
+        return;
+    }
+
+    int inicio = primeiroSaveVisivel(indiceSelecionado);
     NoSave *atual = cabeca;
     int idx = 0;
 
@@ -411,23 +467,36 @@ void desenharListaSaves(Font fonte, NoSave *cabeca, int indiceSelecionado, int l
     }
 
     int exibidos = 0;
-    while (atual != NULL && exibidos < 4) {
-        Rectangle card = {(float)(larg / 2 - 260), (float)(85 + exibidos * 75), 520, 62};
+    while (atual != NULL && exibidos < SAVES_VISIVEIS) {
+        Rectangle card = retanguloCardSave(exibidos, larg);
         int selecionado = (idx == indiceSelecionado);
 
         desenharCaixa(card, selecionado ? COR_PRECO_OK : COR_CAIXA);
 
-        DrawTextEx(fonte, atual->nome, (Vector2){card.x + 18, card.y + 10}, 22, 1, COR_TEXTO_CLARO);
+        const char *txtIndice = TextFormat("#%d", idx + 1);
+        Vector2 tamIndice = MeasureTextEx(fonte, txtIndice, 26, 1);
+        DrawTextEx(fonte, txtIndice,
+                   (Vector2){card.x + 14, card.y + (card.height - tamIndice.y) / 2},
+                   26, 1, COR_TEXTO_CLARO);
+
+        DrawTextEx(fonte, atual->nome, (Vector2){card.x + 80, card.y + 8}, 22, 1, COR_TEXTO_CLARO);
         DrawTextEx(fonte, TextFormat("Moedas: %ld  |  Cliques: %ld", atual->moedas, atual->totalCliques),
-                   (Vector2){card.x + 18, card.y + 36}, 16, 1, COR_TEXTO_SUAVE);
+                   (Vector2){card.x + 80, card.y + 36}, 16, 1, COR_TEXTO_SUAVE);
+
+        if (atual->prox != NULL && exibidos < SAVES_VISIVEIS - 1) {
+            float cx = card.x + card.width / 2;
+            float cy = card.y + card.height + 2;
+            DrawTriangle((Vector2){cx, cy + 9}, (Vector2){cx + 7, cy}, (Vector2){cx - 7, cy}, COR_NAVY);
+        }
 
         atual = atual->prox;
         idx++;
         exibidos++;
     }
 
-    DrawTextEx(fonte, "SETAS: navegar  |  ENTER: carregar  |  ESC: voltar",
-               (Vector2){(float)(larg / 2 - MeasureTextEx(fonte, "SETAS: navegar  |  ENTER: carregar  |  ESC: voltar", 18, 1).x / 2), (float)(alt - 34)},
+    const char *rodape = "CLIQUE ou ENTER: carregar  |  SETAS/RODA: navegar  |  ESC: voltar";
+    DrawTextEx(fonte, rodape,
+               (Vector2){(float)(larg / 2 - MeasureTextEx(fonte, rodape, 18, 1).x / 2), (float)(alt - 34)},
                18, 1, COR_NAVY);
 }
 
@@ -474,10 +543,26 @@ void desenharTelaJogo(Jogador *j, Font fonte, Texture2D texBotao, float larguraF
         }
     }
 
-    if (tempoMsg > 0)
-        DrawTextEx(fonte, textoMsg, (Vector2){20, 140}, 22, 1, COR_NAVY);
+    Rectangle btnSalvar = retanguloBotaoSalvar(x, y);
+    int hoverSalvar = !mostrarRanking && CheckCollisionPointRec(GetMousePosition(), btnSalvar);
+    desenharCaixa(btnSalvar, hoverSalvar ? COR_PRECO_OK : COR_CAIXA);
+    Vector2 tamSalvar = MeasureTextEx(fonte, "SALVAR", 20, 1);
+    DrawTextEx(fonte, "SALVAR",
+               (Vector2){btnSalvar.x + (btnSalvar.width - tamSalvar.x) / 2,
+                         btnSalvar.y + (btnSalvar.height - tamSalvar.y) / 2},
+               20, 1, COR_TEXTO_CLARO);
 
-    DrawTextEx(fonte, "ESPAÇO clica | S salva | R ranking | ESC sai",
+    if (tempoMsg > 0) {
+        int erro = (strncmp(textoMsg, "Erro", 4) == 0);
+        Vector2 tamMsg = MeasureTextEx(fonte, textoMsg, 22, 1);
+        Rectangle caixaMsg = {20, (float)(y - 84), tamMsg.x + 40, 40};
+        desenharCaixa(caixaMsg, erro ? MAROON : COR_PRECO_OK);
+        DrawTextEx(fonte, textoMsg,
+                   (Vector2){caixaMsg.x + 20, caixaMsg.y + (caixaMsg.height - tamMsg.y) / 2},
+                   22, 1, COR_TEXTO_CLARO);
+    }
+
+    DrawTextEx(fonte, "ESPAÇO clica | S ou SALVAR | R ranking | ESC sai",
                (Vector2){20, (float)(y - 34)}, 22, 1, COR_NAVY);
 }
 
