@@ -1,14 +1,16 @@
+
 {
     "version": "2.0.0",
     "tasks": [
         {
             "type": "shell",
-            "label": "Compilar Raylib",
+            "label": "Compilar jogo",
             "command": "C:/raylib/w64devkit/bin/gcc.exe",
             "args": [
-                "${file}",
+                "${workspaceFolder}/main.c",
+                "${workspaceFolder}/jogo.c",
                 "-o",
-                "${fileDirname}/jogo.exe",
+                "${workspaceFolder}/jogo.exe",
                 "-m64",
                 "-O1",
                 "-Wall",
@@ -22,6 +24,7 @@
                 "-lwinmm"
             ],
             "options": {
+                "cwd": "${workspaceFolder}",
                 "env": {
                     "PATH": "C:/raylib/w64devkit/bin;${env:PATH}"
                 }
@@ -30,9 +33,7 @@
                 "kind": "build",
                 "isDefault": true
             },
-            "problemMatcher": [
-                "$gcc"
-            ]
+            "problemMatcher": ["$gcc"]
         }
     ]
 }

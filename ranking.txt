@@ -1,6 +1,8 @@
-34;italo
-77;italo
+52;italo
 23;saulo
-43;saulo
-43;saulo
-16;italo
+
+
+77;ana
+102;ana
+41;bruno
+45;bruno
